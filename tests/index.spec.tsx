@@ -169,6 +169,15 @@ describe('collapse', () => {
     });
   });
 
+  it.each(['activeKey', 'defaultActiveKey'] as const)('supports a scalar bigint %s', (prop) => {
+    const key = BigInt('9007199254740993');
+    const { getByRole } = render(
+      <Collapse {...{ [prop]: key }} items={[{ key, label: 'BigInt panel', children: 'Content' }]} />,
+    );
+
+    expect(getByRole('button', { name: 'BigInt panel' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
   describe('it should support number key', () => {
     const expandIcon = () => <span>test{'>'}</span>;
     const element = (
