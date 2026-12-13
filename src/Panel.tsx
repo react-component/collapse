@@ -42,11 +42,17 @@ const CollapsePanel = React.forwardRef<HTMLDivElement, CollapsePanelProps>((prop
       if (disabled || e.target !== e.currentTarget) {
         return;
       }
+      // A held key fires repeated keydown events; only the initial press should toggle
       if (e.key === 'Enter' || e.keyCode === KeyCode.ENTER || e.which === KeyCode.ENTER) {
-        onItemClick?.(panelKey);
+        if (!e.repeat) {
+          onItemClick?.(panelKey);
+        }
       } else if (e.key === ' ') {
+        // Keep preventing page scroll while space is held down
         e.preventDefault();
-        onItemClick?.(panelKey);
+        if (!e.repeat) {
+          onItemClick?.(panelKey);
+        }
       }
     },
     role: accordion ? 'tab' : 'button',
