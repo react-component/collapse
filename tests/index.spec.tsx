@@ -165,7 +165,7 @@ describe('collapse', () => {
       fireEvent.click(header!);
       jest.runAllTimers();
       expect(container.querySelectorAll('.rc-collapse-panel-active')).toHaveLength(2);
-      expect(onChangeSpy).toBeCalledWith(['2', '1']);
+      expect(onChangeSpy).toHaveBeenCalledWith(['2', '1']);
     });
   });
 
@@ -523,6 +523,110 @@ describe('collapse', () => {
     expect(container.querySelectorAll('.rc-collapse-panel-active')).toHaveLength(0);
   });
 
+  describe('holding a key down', () => {
+    const spaceKeyEvent = {
+      key: ' ',
+      keyCode: KeyCode.SPACE,
+      which: KeyCode.SPACE,
+      charCode: KeyCode.SPACE,
+    };
+    const enterKeyEvent = {
+      key: 'Enter',
+      keyCode: KeyCode.ENTER,
+      which: KeyCode.ENTER,
+      charCode: KeyCode.ENTER,
+    };
+
+    const getActiveCount = (container: HTMLElement) =>
+      container.querySelectorAll('.rc-collapse-panel-active').length;
+
+    it.each([spaceKeyEvent, enterKeyEvent])(
+      'should toggle once per press for keyCode $keyCode',
+      event => {
+        const onChange = jest.fn();
+        const { container } = render(
+          <Collapse
+            onChange={onChange}
+            items={[{ key: '1', label: 'Header', children: 'Content' }]}
+          />,
+        );
+        const header = container.querySelector('.rc-collapse-header')!;
+        const allowDefault = event.key !== ' ';
+
+        expect(fireEvent.keyDown(header, event)).toBe(allowDefault);
+        jest.runAllTimers();
+        expect(getActiveCount(container)).toBe(1);
+        for (let i = 0; i < 3; i += 1) {
+          expect(fireEvent.keyDown(header, { ...event, repeat: true })).toBe(allowDefault);
+          jest.runAllTimers();
+          expect(getActiveCount(container)).toBe(1);
+        }
+        expect(onChange).toHaveBeenCalledTimes(1);
+
+        fireEvent.keyUp(header, event);
+        expect(fireEvent.keyDown(header, event)).toBe(allowDefault);
+        jest.runAllTimers();
+        expect(getActiveCount(container)).toBe(0);
+        expect(onChange).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it.each(['header', 'icon'] as const)(
+      'should ignore repeated keys on the %s trigger',
+      collapsible => {
+        const { container } = render(
+          <Collapse items={[{ key: '1', label: 'Header', collapsible, children: 'Content' }]} />,
+        );
+        const trigger = container.querySelector(
+          collapsible === 'header' ? '.rc-collapse-title' : '.rc-collapse-expand-icon',
+        )!;
+
+        expect(fireEvent.keyDown(trigger, spaceKeyEvent)).toBe(false);
+        jest.runAllTimers();
+        expect(getActiveCount(container)).toBe(1);
+
+        expect(fireEvent.keyDown(trigger, { ...spaceKeyEvent, repeat: true })).toBe(false);
+        jest.runAllTimers();
+        expect(getActiveCount(container)).toBe(1);
+
+        fireEvent.keyDown(trigger, { ...enterKeyEvent, repeat: true });
+        jest.runAllTimers();
+        expect(getActiveCount(container)).toBe(1);
+      },
+    );
+
+    it('should leave repeated keys on a nested control and a disabled panel alone', () => {
+      const { getByRole, container } = render(
+        <Collapse
+          items={[
+            { key: '1', label: 'Header', extra: <button>Action</button>, children: 'Content' },
+            { key: '2', label: 'Disabled', collapsible: 'disabled', children: 'Content' },
+          ]}
+        />,
+      );
+      const button = getByRole('button', { name: 'Action' });
+      const disabledHeader = container.querySelectorAll('.rc-collapse-header')[1];
+
+      expect(fireEvent.keyDown(button, { ...spaceKeyEvent, repeat: true })).toBe(true);
+      expect(fireEvent.keyDown(button, { ...enterKeyEvent, repeat: true })).toBe(true);
+      expect(fireEvent.keyDown(disabledHeader, { ...spaceKeyEvent, repeat: true })).toBe(true);
+      jest.runAllTimers();
+      expect(getActiveCount(container)).toBe(0);
+    });
+
+    it('should not prevent repeated non-activation keys', () => {
+      const { container } = render(
+        <Collapse items={[{ key: '1', label: 'Header', children: 'Content' }]} />,
+      );
+      const header = container.querySelector('.rc-collapse-header')!;
+
+      expect(fireEvent.keyDown(header, { key: 'ArrowDown', repeat: true })).toBe(true);
+      expect(fireEvent.keyDown(header, { key: 'a', repeat: true })).toBe(true);
+      jest.runAllTimers();
+      expect(getActiveCount(container)).toBe(0);
+    });
+  });
+
   it('should link the header to its panel with aria-controls', () => {
     const { container } = render(
       <Collapse defaultActiveKey="1">
@@ -821,7 +925,7 @@ describe('collapse', () => {
         </Panel>
       </Collapse>,
     );
-    expect(container.querySelector('.rc-collapse-item')).toHaveStyle({ color: 'red' });
+    expect(container.querySelector('.rc-collapse-item')).toHaveStyle({ color: 'rgb(255, 0, 0)' });
   });
 
   describe('props items', () => {
@@ -888,7 +992,7 @@ describe('collapse', () => {
       );
       fireEvent.click(container.querySelector('.rc-collapse-header')!);
       expect(onItemClick).toHaveBeenCalled();
-      expect(onItemClick).lastCalledWith('0');
+      expect(onItemClick).toHaveBeenLastCalledWith('0');
     });
 
     it('should work with collapsible', () => {
@@ -915,8 +1019,8 @@ describe('collapse', () => {
         container.querySelector('.rc-collapse-item:nth-child(2) .rc-collapse-expand-icon')!,
       );
       expect(onItemClick).toHaveBeenCalled();
-      expect(onChangeFn).toBeCalledTimes(1);
-      expect(onChangeFn).lastCalledWith(['1']);
+      expect(onChangeFn).toHaveBeenCalledTimes(1);
+      expect(onChangeFn).toHaveBeenLastCalledWith(['1']);
     });
 
     it('should work with nested', () => {
@@ -1069,10 +1173,10 @@ describe('collapse', () => {
       expect(bodyElement.classList).toContain('custom-body-panel');
 
       // check styles
-      expect(headerElement).toHaveStyle({ color: 'blue', fontSize: '20px' });
-      expect(bodyElement).toHaveStyle({ color: 'blue', fontSize: '20px' });
-      expect(titleElement).toHaveStyle({ color: 'red' });
-      expect(iconElement).toHaveStyle({ color: 'blue' });
+      expect(headerElement).toHaveStyle({ color: 'rgb(0, 0, 255)', fontSize: '20px' });
+      expect(bodyElement).toHaveStyle({ color: 'rgb(0, 0, 255)', fontSize: '20px' });
+      expect(titleElement).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+      expect(iconElement).toHaveStyle({ color: 'rgb(0, 0, 255)' });
     });
   });
 });
