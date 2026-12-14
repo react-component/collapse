@@ -10,7 +10,9 @@ function getActiveKeysArray(activeKey: React.Key | React.Key[]): React.Key[] {
   if (!Array.isArray(currentActiveKey)) {
     const activeKeyType = typeof currentActiveKey;
     currentActiveKey =
-      activeKeyType === 'number' || activeKeyType === 'string' ? [currentActiveKey] : [];
+      activeKeyType === 'number' || activeKeyType === 'string' || activeKeyType === 'bigint'
+        ? [currentActiveKey]
+        : [];
   }
   return currentActiveKey.map((key) => String(key));
 }
