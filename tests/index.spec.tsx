@@ -627,6 +627,21 @@ describe('collapse', () => {
     });
   });
 
+  it.each([false, true])('names the icon trigger from the title (accordion: %s)', (accordion) => {
+    const { getByRole } = render(
+      <Collapse
+        accordion={accordion}
+        collapsible="icon"
+        items={[{ key: 'one', label: <strong>First section</strong>, children: 'One' }]}
+      />,
+    );
+    const trigger = getByRole(accordion ? 'tab' : 'button', { name: 'First section' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveAccessibleName('First section');
+  });
+
   it('should link the header to its panel with aria-controls', () => {
     const { container } = render(
       <Collapse defaultActiveKey="1">

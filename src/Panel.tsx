@@ -33,6 +33,8 @@ const CollapsePanel = React.forwardRef<HTMLDivElement, CollapsePanelProps>((prop
   const ifExtraExist = isNonNullable(extra) && typeof extra !== 'boolean';
 
   const panelId = useId();
+  const titleId =
+    collapsible === 'icon' && panelId && isReactRenderable(header) ? `${panelId}-title` : undefined;
 
   const collapsibleProps = {
     onClick: () => {
@@ -57,6 +59,7 @@ const CollapsePanel = React.forwardRef<HTMLDivElement, CollapsePanelProps>((prop
     },
     role: accordion ? 'tab' : 'button',
     ['aria-expanded']: isActive,
+    ['aria-labelledby']: titleId,
     // The panel content is not mounted while collapsed, so only reference it when expanded
     ['aria-controls']: isActive ? panelId : undefined,
     ['aria-disabled']: disabled,
@@ -107,6 +110,7 @@ const CollapsePanel = React.forwardRef<HTMLDivElement, CollapsePanelProps>((prop
       <div {...headerProps}>
         {showArrow && iconNode}
         <span
+          id={titleId}
           className={clsx(`${prefixCls}-title`, customizeClassNames?.title)}
           style={styles?.title}
           {...(collapsible === 'header' ? collapsibleProps : {})}
