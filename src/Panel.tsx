@@ -56,6 +56,7 @@ const CollapsePanel = React.forwardRef<HTMLDivElement, CollapsePanelProps>((prop
       }
     },
     role: accordion ? 'tab' : 'button',
+    ['aria-selected']: accordion ? isActive : undefined,
     ['aria-expanded']: isActive,
     // The panel content is not mounted while collapsed, so only reference it when expanded
     ['aria-controls']: isActive ? panelId : undefined,
@@ -64,13 +65,18 @@ const CollapsePanel = React.forwardRef<HTMLDivElement, CollapsePanelProps>((prop
   };
 
   // ======================== Icon ========================
+  // In header mode the title already provides the accordion tab for this panel.
+  const iconTriggerProps =
+    accordion && collapsible === 'header'
+      ? { onClick: collapsibleProps.onClick }
+      : collapsibleProps;
   const iconNodeInner =
     typeof expandIcon === 'function' ? expandIcon(props) : <i className="arrow" />;
   const iconNode = isReactRenderable(iconNodeInner) && (
     <div
       className={clsx(`${prefixCls}-expand-icon`, customizeClassNames?.icon)}
       style={styles?.icon}
-      {...(['header', 'icon'].includes(collapsible) ? collapsibleProps : {})}
+      {...(['header', 'icon'].includes(collapsible) ? iconTriggerProps : {})}
     >
       {iconNodeInner}
     </div>

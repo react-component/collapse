@@ -344,6 +344,39 @@ describe('collapse', () => {
     });
   }
 
+  it('exposes selection only on accordion tabs as panels open and close', () => {
+    const items = [
+      { key: 'a', label: 'First' },
+      { key: 'b', label: 'Second' },
+    ];
+    const { getByRole, getAllByRole, queryByRole, rerender } = render(
+      <Collapse accordion defaultActiveKey="a" items={items} />,
+    );
+
+    const [first, second] = getAllByRole('tab');
+    expect(getByRole('tab', { selected: true })).toBe(first);
+    fireEvent.click(second);
+    expect(getByRole('tab', { selected: true })).toBe(second);
+    expect(first).toHaveAttribute('aria-selected', 'false');
+    fireEvent.click(second);
+    expect(queryByRole('tab', { selected: true })).toBeNull();
+
+    rerender(<Collapse items={items} />);
+    expect(getByRole('button', { name: 'First' })).not.toHaveAttribute('aria-selected');
+  });
+
+  it('keeps a single tab per panel when the icon and title both toggle it', () => {
+    const { container, getByRole } = render(
+      <Collapse accordion collapsible="header" items={[{ key: 'a', label: 'First' }]} />,
+    );
+    const tab = getByRole('tab');
+    expect(tab).toHaveAccessibleName('First');
+    fireEvent.click(container.querySelector('.rc-collapse-expand-icon')!);
+    expect(tab).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(tab, { key: 'Enter' });
+    expect(tab).toHaveAttribute('aria-selected', 'false');
+  });
+
   describe('prop: accordion', () => {
     runAccordionTest(
       <Collapse onChange={onChange} accordion>
