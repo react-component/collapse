@@ -891,6 +891,30 @@ describe('collapse', () => {
     expect(container.querySelectorAll('.rc-collapse-item')).toHaveLength(2);
   });
 
+  it('forwards object and callback refs to item elements', () => {
+    const objectRef = React.createRef<HTMLDivElement>();
+    const nodes: (HTMLDivElement | null)[] = [];
+    const callbackRef = (node: HTMLDivElement | null) => {
+      nodes.push(node);
+    };
+    const { container, unmount } = render(
+      <Collapse
+        items={[
+          { key: 'a', label: 'First', ref: objectRef },
+          { key: 'b', label: 'Second', ref: callbackRef },
+        ]}
+      />,
+    );
+
+    const panels = container.querySelectorAll('.rc-collapse-item');
+    expect(objectRef.current).toBe(panels[0]);
+    expect(nodes[nodes.length - 1]).toBe(panels[1]);
+
+    unmount();
+    expect(objectRef.current).toBeNull();
+    expect(nodes[nodes.length - 1]).toBeNull();
+  });
+
   it('ref should work', () => {
     const ref = React.createRef<any>();
     const panelRef = React.createRef<any>();
